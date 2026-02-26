@@ -1,8 +1,11 @@
 {
-  "name": "mcp-server",
+  "name": "@iflow-mcp/jiangyan-mcp-server",
   "version": "1.0.0",
   "type": "module",
   "main": "dist/mcp-server.js",
+  "bin": {
+    "iflow-mcp_jiangyan-mcp-server": "dist/mcp-server-todoplan.js"
+  },
   "scripts": {
     "start": "node dist/mcp-server.js",
     "start:todoplan": "node dist/mcp-server-todoplan.js",

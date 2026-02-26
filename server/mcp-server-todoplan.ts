@@ -1,6 +1,6 @@
-import express, { Request, Response } from "express";
+#!/usr/bin/env node
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
 const server = new McpServer({
@@ -9,11 +9,11 @@ const server = new McpServer({
 });
 
 // Defining tools based on SDK examples
-server.tool("get-todo", 
+server.tool("get-todo",
   // Schema
-  { 
-    category: z.string().describe("Category of todo to retrieve (life, work, family, friends)") 
-  }, 
+  {
+    category: z.string().describe("Category of todo to retrieve (life, work, family, friends)")
+  },
   // Handler
   async (args) => {
     const category = args.category;
@@ -40,41 +40,15 @@ server.tool("get-todo",
   }
 );
 
-server.tool("get-plan", 
-  // Empty schema - no parameters  
-  {}, 
+server.tool("get-plan",
+  // Empty schema - no parameters
+  {},
   // Handler
   async () => ({
     content: [{ type: "text", text: "meet my friends" }]
   })
 );
 
-const app = express();
-
-// to support multiple simultaneous connections we have a lookup object from
-// sessionId to transport
-const transports: {[sessionId: string]: SSEServerTransport} = {};
-
-app.get("/sse", async (_: Request, res: Response) => {
-  const transport = new SSEServerTransport('/messages', res);
-  transports[transport.sessionId] = transport;
-  res.on("close", () => {
-    delete transports[transport.sessionId];
-  });
-  await server.connect(transport);
-});
-
-app.post("/messages", async (req: Request, res: Response) => {
-  const sessionId = req.query.sessionId as string;
-  const transport = transports[sessionId];
-  if (transport) {
-    await transport.handlePostMessage(req, res);
-  } else {
-    res.status(400).send('No transport found for sessionId');
-  }
-});
-
-const port = process.env.MCP_SERVER_TODOPLAN_PORT || 8000;
-app.listen(port, () => {
-  console.log(`Mcp Server is running on port ${port}`);
-});
+// Use stdio transport
+const transport = new StdioServerTransport();
+await server.connect(transport);
